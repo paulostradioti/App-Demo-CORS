@@ -74,7 +74,7 @@
 
     <p>
         API base URL:
-        <input id="baseUrl" value="https://localhost/api/todo" />
+        <input id="baseUrl" value="https://localhost:16519/api/todo" />
     </p>
 
     <section>
@@ -108,8 +108,8 @@
         <h2>Criar</h2>
         <label>Título: <input id="title" value="Novo Todo" /></label>
         <label>Descrição: <textarea id="description">Descrição de teste</textarea></label>
-        <label>Id: <input id="createId" type="number" value="10" /></label>
-        <label>Concluído: <input id="isCompleted" type="checkbox" /></label>
+        <!-- <label>Id: <input id="createId" type="number" value="10" /></label> -->
+        <label>Concluído: <input id="isFinished" type="checkbox" /></label>
         <button id="btnCreate">POST /api/todo</button>
         <pre id="createResult"></pre>
     </section>
@@ -156,7 +156,7 @@
               <td>${t.id}</td>
               <td>${escapeHtml(t.title)}</td>
                 <td>${escapeHtml(t.description)}</td>
-              <td>${t.isCompleted ? 'Sim' : 'Não'}</td>
+              <td>${t.isFinished ? 'Sim' : 'Não'}</td>
               <td class="actions">
                 <a href="#" data-action="view" data-id="${t.id}">Detalhes</a>
                 <a href="#" data-action="edit" data-id="${t.id}">Editar</a>
@@ -194,7 +194,7 @@
                             const body = await res.json();
                             document.getElementById('updateTitle').value = body.title || '';
                             document.getElementById('updateDescription').value = body.description || '';
-                            document.getElementById('updateCompleted').checked = !!body.isCompleted;
+                            document.getElementById('updateCompleted').checked = !!body.isFinished;
                         }
                     } catch { }
                     window.scrollTo({ top: document.getElementById('updateId').getBoundingClientRect().top + window.scrollY - 20, behavior: 'smooth' });
@@ -231,24 +231,30 @@
         });
 
         document.getElementById('btnCreate').addEventListener('click', async () => {
+            const btn = document.getElementById('btnCreate');
             const result = document.getElementById('createResult');
             const payload = {
-                id: Number(document.getElementById('createId').value),
+                // id: Number(document.getElementById('createId').value),
                 title: document.getElementById('title').value,
                 description: document.getElementById('description').value,
-                isCompleted: document.getElementById('isCompleted').checked
+                isFinished: document.getElementById('isFinished').checked
             };
+            console.log('btnCreate clicked, payload:', payload);
+            btn.disabled = true; // evita múltiplos cliques
             try {
                 const res = await fetch(getBaseUrl(), {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(payload)
                 });
+                console.log('create response status:', res.status);
                 const body = await (res.status === 204 ? Promise.resolve(null) : res.json().catch(() => ({})));
                 setResult(result, { status: res.status, body });
                 if (res.ok) document.getElementById('btnList').click();
             } catch (err) {
                 setResult(result, err.message || err, true);
+            } finally {
+                btn.disabled = false;
             }
         });
 
@@ -259,7 +265,7 @@
                 id,
                 title: document.getElementById('updateTitle').value,
                 description: document.getElementById('updateDescription').value,
-                isCompleted: document.getElementById('updateCompleted').checked
+                isFinished: document.getElementById('updateCompleted').checked
             };
             try {
                 const res = await fetch(`${getBaseUrl()}/${id}`, {
